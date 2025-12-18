@@ -37,8 +37,9 @@ class Response(object):
         html = etree.HTML(self.text)
         result = html.xpath(xpath) if html is not None else []
         result = deepcopy(result)
-        html.clear()
-        del html
+        if html is not None:
+            html.clear()
+            del html
         return Selector((result))
 
     def css(self, css):
@@ -47,8 +48,9 @@ class Response(object):
         html = etree.HTML(self.text)
         result = html.cssselect(css)
         result = deepcopy(result)
-        html.clear()
-        del html
+        if html is not None:
+            html.clear()
+            del html
         return Selector(result)
 
     def re(self, pattern, flags=re.I):
@@ -278,7 +280,7 @@ class Selector(object):
                 raise Exception("text is empty")
             result = html.xpath(xpath)
             result = deepcopy(result)
-            if to_clear:
+            if to_clear and html is not None:
                 html.clear()
                 del html
             return Selector(result)
@@ -304,7 +306,7 @@ class Selector(object):
                 raise Exception("text is empty")
             result = html.cssselect(css)
             result = deepcopy(result)
-            if to_clear:
+            if to_clear and html is not None:
                 html.clear()
                 del html
             return Selector(result)

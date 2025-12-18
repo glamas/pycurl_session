@@ -64,17 +64,27 @@ from pycurl_session.spider.schedule.Schedule(custom_settings={})
             - DEPTH_PRIORITY - 是否深度优先。默认是  
             - SIMULATE_FETCH - 是否模拟fetch请求，自动添加一些header。默认否  
 
-add_spider(spider, task_provider=Task, \*\*arg)  
+add_spider(spider, \*args, \*\*kwargs)  
     Parameters:  
         - spider(Spider) - Spider类  
-        - task_provider(Task) - Task继承类。用于生成请求  
-        - arg - spider初始化参数  
+        - args - spider初始化参数  
+        - kwargs - spider初始化参数  
+
+set_task_provider(spider, task_provider:Task)  
+    Parameters:  
+        - spider(Spider) - Spider类  
+        - task_provider(Task) - Task继承类。自定义生成请求  
+
+dump_spider_arguments()  
+    Parameters:  
+        - 无，仅用于显示传入给Spider的参数信息  
 
 run() 启动调度请求  
 
 session - pycurl_session.Session()实例  
 settings - (dict) 全部设置  
 logstat - (dict) 数据统计  
+spider_arguments - (dict)Spider类的参数汇总，可使用dump_spider_arguments()打印  
 
 class pycurl_session.spider.Spider()  
 start_request()  

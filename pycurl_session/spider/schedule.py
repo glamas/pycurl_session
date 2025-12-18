@@ -30,6 +30,7 @@ class Schedule(object):
     def __init__(self, custom_settings={}):
         self.init_success = True
         self.logstat = {}
+        self.spider_arguments = {}
 
         self.settings = {}
         self.update_settings(custom_settings)
@@ -199,10 +200,11 @@ class Schedule(object):
                         log = self.logger
                     log.exception(e)
 
-    def add_spider(self, spider, task_provider:Task=Task, **arg):
+    def add_spider(self, spider, *args, **kwargs):
         spider_name = ".".join([spider.__name__, spider.name])
         try:
-            instance = spider(**arg)
+            instance = spider(*args, **kwargs)
+            self.spider_arguments.update({spider_name: {"args": args, "kwargs": kwargs}})
         except Exception as e:
             self.logger.error("Add spider [{0}] failed: {1}".format(spider_name, e))
             self.init_success = False
@@ -222,13 +224,20 @@ class Schedule(object):
         self.set_logger(spider_id)
         self.spider_instance.update({spider_id: instance})
         try:
-            if not issubclass(task_provider, Task):
-                self.logger.error("add_spider() keyword argument 'task_provider' need class Task")
-            self.spider_task.update({spider_id: task_provider(instance)})
+            self.spider_task.update({spider_id: Task(instance)})
         except Exception as e:
             self.logger.exception("Add spider [{0}] failed: {1}".format(spider_name, e))
             self.init_success = False
-            return
+
+    def set_task_provider(self, spider, task_provider:Task):
+        spider_name = ".".join([spider.__name__, spider.name])
+        try:
+            if not issubclass(task_provider, Task):
+                raise Exception("Keyword argument 'task_provider' must be subclass of Task")
+            self.spider_task.update({spider_id: task_provider(instance)})
+        except Exception as e:
+            self.logger.exception("Set spider [{0}] task provider failed: {1}".format(spider_name, e))
+            self.init_success = False
 
     def get_queue_item(self):
         for spider_id, _ in self.spider_instance.items():
@@ -909,3 +918,7 @@ class Schedule(object):
                 self.logstat.update(middleware.process_logstat())
         self.logger.info("Dumping logstat:\n" + json.dumps(self.logstat, sort_keys=True, indent=4, separators=(',', ': ')))
         # ========== logstat end ==========
+
+
+    def dump_spider_arguments(self):
+        self.logger.info("Dumping argument:\n" + json.dumps(self.spider_arguments, sort_keys=True, indent=4, separators=(',', ': ')))
