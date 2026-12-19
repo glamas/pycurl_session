@@ -6,8 +6,11 @@ import re
 from io import BytesIO
 from lxml import etree
 from copy import deepcopy
+from collections import namedtuple
 from urllib.parse import urlparse, urljoin, unquote, quote
 
+
+SaveFileInfo = namedtuple("SaveFileInfo", ["length", "path", "content_length", "content_type", "url"])
 
 class Response(object):
     def __init__(self, session=None):
@@ -174,6 +177,7 @@ class Response(object):
         return value
 
     def save(self, path, encoding="utf-8"):
+        length = 0
         dir_path_exists = True
         dir_path = os.path.dirname(path)
         if dir_path == "": dir_path = "./"
@@ -187,15 +191,20 @@ class Response(object):
                 os.makedirs(dir_path)
             with open(path, "wb") as f:
                 f.write(self.content.getvalue())
-                return nbytes
+                length = nbytes
         elif self.text:
             if not dir_path_exists:
                 os.makedirs(dir_path)
             enc = self.encoding if self.encoding else encoding
             with open(path, "w", encoding=enc) as f:
                 f.write(self.text)
-                return len(self.text.encode(enc))
-        return 0
+                length = len(self.text.encode(enc))
+        content_length = self.get_header("content-length")
+        if not content_length:
+            content_length = 0
+        else:
+            content_length = int(content_length)
+        return SaveFileInfo(length, os.path.abspath(path), content_length, self.content_type, self.url)
 
 
 class Selector(object):
@@ -408,3 +417,4 @@ class CookieJar:
 
     def __repr__(self):
         return json.dumps([str(item) for item in self.data])
+

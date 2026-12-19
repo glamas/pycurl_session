@@ -10,6 +10,7 @@ import tempfile
 import uuid
 from datetime import datetime
 from io import BytesIO
+from copy import deepcopy
 from urllib.parse import urlparse, urlencode, urljoin, unquote, quote
 from urllib.parse import ParseResult, urlunparse
 from pycurl_session.cache import CacheDB
@@ -523,7 +524,7 @@ class Session(object):
 
     def gather_response(self, c, response):
         response.status_code = c.getinfo(pycurl.RESPONSE_CODE)
-        response.headers = c.header_handler.headers
+        response.headers = deepcopy(c.header_handler.headers)
         response.content = BytesIO(c.body_handler.get_data())
         response.url = c.getinfo(pycurl.EFFECTIVE_URL)
         response.request.update(
@@ -815,6 +816,9 @@ class Session(object):
                         charset_in_response = item.replace("charset=", "").strip()
                         if "," in charset_in_response:
                             charset_in_response = charset_in_response.split(",")[0].strip()
+                        elif " " in charset_in_response:
+                            # Fixed: charset="application/json utf-8"
+                            charset_in_response = charset_in_response.split(" ")[1].strip()
         if "text" in content_type:
             response.text = response.content.getvalue()
             if len(response.text) > 0:
